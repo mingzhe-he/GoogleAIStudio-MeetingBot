@@ -23,7 +23,7 @@ const TranscriptPanel: React.FC<TranscriptPanelProps> = ({ transcript }) => {
         transcript.map((entry) => (
           <div key={entry.id} className={`flex flex-col ${entry.speaker === 'user' ? 'items-start' : 'items-end'}`}>
             <div className={`rounded-lg p-3 max-w-xl ${entry.speaker === 'user' ? 'bg-[#3b3a3a] text-gray-200' : 'bg-[#6264a7] text-white'}`}>
-              <span className="font-bold capitalize text-sm mb-1 block">{entry.speaker === 'user' ? 'You' : 'AI Assistant'}</span>
+              <span className="font-bold capitalize text-sm mb-1 block">{entry.speaker === 'user' ? 'Speaker' : 'AI Assistant'}</span>
               <p>{entry.text}</p>
             </div>
           </div>

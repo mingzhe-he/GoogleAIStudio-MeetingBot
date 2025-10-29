@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import type { LiveSession, LiveServerMessage } from '@google/genai';
+// Fix: Removed incorrect import for LiveSession and added Blob for the local interface.
+import type { LiveServerMessage, Blob } from '@google/genai';
 import type { TranscriptEntry, ChatMessage } from '../types';
 import { geminiService } from '../services/geminiService';
 import { createBlob, decode, decodeAudioData } from '../utils/audioUtils';
@@ -8,12 +9,19 @@ import TranscriptPanel from './TranscriptPanel';
 import ChatPanel from './ChatPanel';
 import { MicrophoneIcon, EndCallIcon } from './Icons';
 
+// Fix: Define LiveSession interface as it's not exported from @google/genai
+interface LiveSession {
+  sendRealtimeInput(input: { media: Blob }): void;
+  close(): void;
+}
+
 interface MeetingViewProps {
   onEndMeeting: (transcript: TranscriptEntry[]) => void;
   customVocabulary: string;
+  meetingAgenda: string;
 }
 
-const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabulary }) => {
+const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabulary, meetingAgenda }) => {
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isConnecting, setIsConnecting] = useState(true);
@@ -104,7 +112,7 @@ const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabular
       onOpen: () => {
         setIsConnecting(false);
       }
-    }, customVocabulary);
+    }, customVocabulary, meetingAgenda);
 
     sessionPromise.then(session => {
         sessionRef.current = session;
@@ -120,7 +128,7 @@ const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabular
       handleEndMeetingClick();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setupAudioProcessing, customVocabulary]);
+  }, [setupAudioProcessing, customVocabulary, meetingAgenda]);
   
   if (error) {
     return (
@@ -159,6 +167,7 @@ const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabular
             chatMessages={chatMessages} 
             setChatMessages={setChatMessages} 
             transcript={transcript}
+            meetingAgenda={meetingAgenda}
         />
       </div>
     </div>

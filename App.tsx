@@ -9,6 +9,7 @@ const App: React.FC = () => {
   const [meetingState, setMeetingState] = useState<MeetingState>('LOBBY');
   const [finalTranscript, setFinalTranscript] = useState<TranscriptEntry[]>([]);
   const [customVocabulary, setCustomVocabulary] = useState<string>('');
+  const [meetingAgenda, setMeetingAgenda] = useState<string>('');
 
   const handleJoinMeeting = useCallback(() => {
     setMeetingState('IN_MEETING');
@@ -21,18 +22,26 @@ const App: React.FC = () => {
 
   const handleReturnToLobby = useCallback(() => {
     setFinalTranscript([]);
+    setCustomVocabulary('');
+    setMeetingAgenda('');
     setMeetingState('LOBBY');
   }, []);
 
   const renderContent = () => {
     switch (meetingState) {
       case 'IN_MEETING':
-        return <MeetingView onEndMeeting={handleEndMeeting} customVocabulary={customVocabulary} />;
+        return <MeetingView onEndMeeting={handleEndMeeting} customVocabulary={customVocabulary} meetingAgenda={meetingAgenda} />;
       case 'POST_MEETING':
-        return <ReportView transcript={finalTranscript} onReturnToLobby={handleReturnToLobby} />;
+        return <ReportView transcript={finalTranscript} onReturnToLobby={handleReturnToLobby} meetingAgenda={meetingAgenda} />;
       case 'LOBBY':
       default:
-        return <Lobby onJoinMeeting={handleJoinMeeting} customVocabulary={customVocabulary} setCustomVocabulary={setCustomVocabulary} />;
+        return <Lobby 
+                  onJoinMeeting={handleJoinMeeting} 
+                  customVocabulary={customVocabulary} 
+                  setCustomVocabulary={setCustomVocabulary}
+                  meetingAgenda={meetingAgenda}
+                  setMeetingAgenda={setMeetingAgenda}
+                />;
     }
   };
 

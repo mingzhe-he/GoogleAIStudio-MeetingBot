@@ -1,6 +1,5 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import type { Chat } from '@google/genai';
 import type { ChatMessage, TranscriptEntry } from '../types';
 import { geminiService } from '../services/geminiService';
 import { ChatIcon, SendIcon, BrainIcon } from './Icons';
@@ -9,33 +8,15 @@ interface ChatPanelProps {
   chatMessages: ChatMessage[];
   setChatMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   transcript: TranscriptEntry[];
+  meetingAgenda: string;
 }
 
-const ChatPanel: React.FC<ChatPanelProps> = ({ chatMessages, setChatMessages, transcript }) => {
+const ChatPanel: React.FC<ChatPanelProps> = ({ chatMessages, setChatMessages, transcript, meetingAgenda }) => {
   const [userInput, setUserInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [useDeepAnalysis, setUseDeepAnalysis] = useState(false);
-  const chatRef = useRef<Chat | null>(null);
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
   
-  useEffect(() => {
-      if(!chatRef.current) {
-        const fullTranscript = transcript.map(t => `${t.speaker === 'user' ? 'Speaker' : 'Assistant'}: ${t.text}`).join('\n');
-        const history = [
-          {
-            role: "user",
-            parts: [{ text: `Here is the meeting transcript so far:\n${fullTranscript}` }],
-          },
-          {
-            role: "model",
-            parts: [{ text: "Understood. I have the context of the meeting. How can I help you analyze it?" }],
-          },
-        ];
-        chatRef.current = geminiService.createChat();
-        chatRef.current.history = history;
-      }
-  }, [transcript]);
-
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages]);
@@ -48,22 +29,17 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ chatMessages, setChatMessages, tr
       id: Date.now(),
       sender: 'user',
       text: userInput,
-      isThinking: useDeepAnalysis,
     };
-    setChatMessages(prev => [...prev, newUserMessage]);
+    const currentChatMessages = [...chatMessages, newUserMessage];
+    setChatMessages(currentChatMessages);
     setUserInput('');
     setIsThinking(true);
     
     let responseText = '';
     if (useDeepAnalysis) {
-        responseText = await geminiService.generateDeepAnalysis(transcript, userInput);
+        responseText = await geminiService.generateDeepAnalysis(transcript, userInput, meetingAgenda);
     } else {
-        if (chatRef.current) {
-            const result = await chatRef.current.sendMessage({ message: userInput });
-            responseText = result.text;
-        } else {
-            responseText = "Chat session not initialized.";
-        }
+        responseText = await geminiService.generateStandardAnalysis(transcript, chatMessages, userInput, meetingAgenda);
     }
 
     const newAiMessage: ChatMessage = {

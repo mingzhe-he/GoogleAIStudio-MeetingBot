@@ -34,3 +34,9 @@ export const BrainIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.5 14.5A2.5 2.5 0 017 12V7a2.5 2.5 0 015 0v5a2.5 2.5 0 01-2.5 2.5zM14.5 14.5a2.5 2.5 0 002.5-2.5V7a2.5 2.5 0 00-5 0v5a2.5 2.5 0 002.5 2.5zM9 10h6M9 7h6m-3-3a5 5 0 00-5 5v2a5 5 0 005 5h0a5 5 0 005-5V9a5 5 0 00-5-5z"></path>
   </svg>
 );
+
+export const DownloadIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+    </svg>
+);
