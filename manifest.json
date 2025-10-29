@@ -1,0 +1,51 @@
+
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.16/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.16",
+  "version": "1.0.0",
+  "id": "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6",
+  "packageName": "com.example.teamsaimeetingassistant",
+  "developer": {
+    "name": "AI Studio",
+    "websiteUrl": "https://aistudio.google.com",
+    "privacyUrl": "https://aistudio.google.com/privacy",
+    "termsOfUseUrl": "https://aistudio.google.com/terms"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "AI Assistant",
+    "full": "Teams AI Meeting Assistant"
+  },
+  "description": {
+    "short": "AI assistant for meeting analysis.",
+    "full": "An AI assistant that runs in the meeting side panel. It provides content analysis and post-meeting summaries based on a simulated real-time transcript, leveraging the power of Gemini."
+  },
+  "accentColor": "#6264A7",
+  "configurableTabs": [
+    {
+      "configurationUrl": "https://localhost:3000?inTeams=true",
+      "canUpdateConfiguration": true,
+      "scopes": [
+        "groupchat"
+      ],
+      "context": [
+        "meetingChatTab",
+        "meetingDetailsTab",
+        "meetingSidePanel",
+        "meetingStage"
+      ]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "localhost:3000",
+    "aistudiocdn.com",
+    "cdn.tailwindcss.com"
+  ]
+}

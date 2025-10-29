@@ -1,35 +1,27 @@
-
-import React from 'react';
-import type { LlmProvider } from '../types';
+import React, { useState, useEffect } from 'react';
+import { pages } from '@microsoft/teams-js';
+import type { LlmProvider, AppSettings } from '../types';
 
 interface LobbyProps {
-  onJoinMeeting: () => void;
-  customVocabulary: string;
-  setCustomVocabulary: (vocab: string) => void;
-  meetingAgenda: string;
-  setMeetingAgenda: (agenda: string) => void;
-  llmProvider: LlmProvider;
-  setLlmProvider: (provider: LlmProvider) => void;
-  openAiKey: string;
-  setOpenAiKey: (key: string) => void;
-  anthropicKey: string;
-  setAnthropicKey: (key: string) => void;
-  localLlmEndpoint: string;
-  setLocalLlmEndpoint: (endpoint: string) => void;
-  localLlmModel: string;
-  setLocalLlmModel: (model: string) => void;
+  onSettingsChange: (settings: Partial<AppSettings>) => void;
 }
 
-const Lobby: React.FC<LobbyProps> = ({ 
-    onJoinMeeting, 
-    customVocabulary, setCustomVocabulary, 
-    meetingAgenda, setMeetingAgenda,
-    llmProvider, setLlmProvider,
-    openAiKey, setOpenAiKey,
-    anthropicKey, setAnthropicKey,
-    localLlmEndpoint, setLocalLlmEndpoint,
-    localLlmModel, setLocalLlmModel
-}) => {
+const Lobby: React.FC<LobbyProps> = ({ onSettingsChange }) => {
+  const [llmProvider, setLlmProvider] = useState<LlmProvider>('gemini');
+  const [openAiKey, setOpenAiKey] = useState('');
+  const [anthropicKey, setAnthropicKey] = useState('');
+  const [localLlmEndpoint, setLocalLlmEndpoint] = useState('http://localhost:11434');
+  const [localLlmModel, setLocalLlmModel] = useState('');
+  const [customVocabulary, setCustomVocabulary] = useState('');
+  const [meetingAgenda, setMeetingAgenda] = useState('');
+
+  // Notify Teams host that settings are valid and can be saved
+  useEffect(() => {
+    pages.config.setValidityState(true);
+    onSettingsChange({
+      llmProvider, openAiKey, anthropicKey, localLlmEndpoint, localLlmModel, customVocabulary, meetingAgenda
+    });
+  }, [llmProvider, openAiKey, anthropicKey, localLlmEndpoint, localLlmModel, customVocabulary, meetingAgenda, onSettingsChange]);
 
   const renderProviderSettings = () => {
     switch(llmProvider) {
@@ -69,12 +61,12 @@ const Lobby: React.FC<LobbyProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-[calc(100vh-150px)]">
-      <div className="bg-[#2d2d2d] p-8 rounded-lg shadow-xl text-center max-w-4xl w-full">
-        <h2 className="text-3xl font-bold mb-2 text-white">Ready to start?</h2>
-        <p className="text-gray-300 mb-6">Configure your meeting context and choose an AI provider for analysis.</p>
+    <div className="p-4 md:p-8">
+      <div className="bg-[#2d2d2d] p-8 rounded-lg shadow-xl w-full">
+        <h2 className="text-2xl font-bold mb-2 text-white">AI Assistant Configuration</h2>
+        <p className="text-gray-300 mb-6">These settings will be saved for your meeting. You can change them later by managing the app in the meeting details.</p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6 text-left">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
           {/* Context Settings */}
           <div className="space-y-4">
               <h3 className="text-lg font-semibold text-purple-300 border-b border-purple-300/20 pb-2">1. Meeting Context</h3>
@@ -100,20 +92,13 @@ const Lobby: React.FC<LobbyProps> = ({
                       <option value="anthropic">Anthropic (Claude)</option>
                       <option value="local">Local (Ollama, LM Studio)</option>
                   </select>
-                  <p className="text-xs text-gray-400 mt-1">Live transcription always uses Gemini. This choice affects chat analysis and final reports.</p>
+                  <p className="text-xs text-gray-400 mt-1">Live transcription requires a bot. This choice affects chat analysis and final reports.</p>
                </div>
                <div className="min-h-[150px]">
                 {renderProviderSettings()}
                </div>
           </div>
         </div>
-        
-        <button
-          onClick={onJoinMeeting}
-          className="bg-[#6264a7] hover:bg-[#53548b] text-white font-bold py-3 px-8 rounded-lg transition-colors duration-300 text-lg shadow-lg transform hover:scale-105"
-        >
-          Join Meeting
-        </button>
       </div>
     </div>
   );

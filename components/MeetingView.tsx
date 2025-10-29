@@ -1,163 +1,78 @@
-
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-// Fix: Removed incorrect import for LiveSession and added Blob for the local interface.
-import type { LiveServerMessage, Blob } from '@google/genai';
-import type { TranscriptEntry, ChatMessage } from '../types';
-import { geminiService } from '../services/geminiService';
-import { createBlob, decode, decodeAudioData } from '../utils/audioUtils';
+import React, { useState, useEffect } from 'react';
+import type { TranscriptEntry, ChatMessage, AppSettings } from '../types';
 import TranscriptPanel from './TranscriptPanel';
 import ChatPanel from './ChatPanel';
-import { MicrophoneIcon, EndCallIcon } from './Icons';
-
-// Fix: Define LiveSession interface as it's not exported from @google/genai
-interface LiveSession {
-  sendRealtimeInput(input: { media: Blob }): void;
-  close(): void;
-}
+import { EndCallIcon } from './Icons';
 
 interface MeetingViewProps {
   onEndMeeting: (transcript: TranscriptEntry[]) => void;
-  customVocabulary: string;
-  meetingAgenda: string;
+  settings: AppSettings;
 }
 
-const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabulary, meetingAgenda }) => {
+const mockTranscript = [
+    "Hello everyone, thanks for joining.",
+    "Today we're discussing the Q3 roadmap.",
+    "First up is Project Phoenix, what's the status?",
+    "We're on track, but there's a dependency on the Contoso team.",
+    "Okay, I'll follow up with them. Any blockers?",
+    "No major blockers, just that dependency.",
+    "Great. Next, let's talk about the marketing campaign.",
+    "The initial results are very promising.",
+    "We've seen a 20% increase in engagement.",
+    "Excellent work. Let's keep that momentum going."
+];
+
+const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, settings }) => {
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [isConnecting, setIsConnecting] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const sessionRef = useRef<LiveSession | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
-
-  const currentInputTranscriptionRef = useRef('');
-  const currentOutputTranscriptionRef = useRef('');
-
-  const handleEndMeetingClick = () => {
-    if (sessionRef.current) {
-        sessionRef.current.close();
-    }
-    if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-    }
-    if (audioContextRef.current) {
-        audioContextRef.current.close();
-    }
-    if (scriptProcessorRef.current) {
-        scriptProcessorRef.current.disconnect();
-    }
-    onEndMeeting(transcript);
-  };
   
-  const setupAudioProcessing = useCallback((sessionPromise: Promise<LiveSession>) => {
-    const processAudio = (audioProcessingEvent: AudioProcessingEvent) => {
-        const inputData = audioProcessingEvent.inputBuffer.getChannelData(0);
-        const pcmBlob = createBlob(inputData);
-        sessionPromise.then((session) => {
-            session.sendRealtimeInput({ media: pcmBlob });
-        });
-    };
-    
-    navigator.mediaDevices.getUserMedia({ audio: true })
-      .then(stream => {
-        mediaStreamRef.current = stream;
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
-        const source = audioContextRef.current.createMediaStreamSource(stream);
-        scriptProcessorRef.current = audioContextRef.current.createScriptProcessor(4096, 1, 1);
-        scriptProcessorRef.current.onaudioprocess = processAudio;
-        source.connect(scriptProcessorRef.current);
-        scriptProcessorRef.current.connect(audioContextRef.current.destination);
-      })
-      .catch(err => {
-        console.error("Error getting user media", err);
-        setError("Microphone access denied. Please allow microphone access to continue.");
-        setIsConnecting(false);
-      });
+  // SIMULATION of live transcript from a bot
+  useEffect(() => {
+    setTranscript([]); // Clear previous transcript on mount
+    let index = 0;
+    const interval = setInterval(() => {
+      if (index < mockTranscript.length) {
+        setTranscript(prev => [...prev, {
+          id: Date.now(),
+          speaker: 'user',
+          text: mockTranscript[index]
+        }]);
+        index++;
+      } else {
+        clearInterval(interval);
+      }
+    }, 4000); // Add a new line every 4 seconds
+
+    return () => clearInterval(interval);
   }, []);
 
-  const onMessage = async (message: LiveServerMessage) => {
-    if (message.serverContent?.outputTranscription) {
-      currentOutputTranscriptionRef.current += message.serverContent.outputTranscription.text;
-    } else if (message.serverContent?.inputTranscription) {
-      currentInputTranscriptionRef.current += message.serverContent.inputTranscription.text;
-    }
-
-    if (message.serverContent?.turnComplete) {
-      if (currentInputTranscriptionRef.current.trim()) {
-        const fullInput = currentInputTranscriptionRef.current;
-        setTranscript(prev => [...prev, { id: Date.now(), speaker: 'user', text: fullInput }]);
-      }
-      if (currentOutputTranscriptionRef.current.trim()) {
-        const fullOutput = currentOutputTranscriptionRef.current;
-        setTranscript(prev => [...prev, { id: Date.now() + 1, speaker: 'model', text: fullOutput }]);
-      }
-      currentInputTranscriptionRef.current = '';
-      currentOutputTranscriptionRef.current = '';
-    }
+  const handleEndMeetingClick = () => {
+    // In a real Teams app, you might not have an explicit end button.
+    // The meeting ending would be the trigger.
+    // This is here for simulation purposes.
+    onEndMeeting(transcript);
+    alert("Meeting ended and transcript saved for the post-meeting report view.");
   };
 
-  useEffect(() => {
-    const sessionPromise = geminiService.connectToLiveSession({
-      onMessage,
-      onError: (e) => {
-        console.error("Session error:", e);
-        setError("A connection error occurred. Please try again.");
-        setIsConnecting(false);
-      },
-      onClose: () => {
-        console.log("Session closed.");
-      },
-      onOpen: () => {
-        setIsConnecting(false);
-      }
-    }, customVocabulary, meetingAgenda);
-
-    sessionPromise.then(session => {
-        sessionRef.current = session;
-    }).catch(err => {
-        console.error("Failed to connect to session:", err);
-        setError("Failed to connect to the AI service. Please check your API key and connection.");
-        setIsConnecting(false);
-    });
-
-    setupAudioProcessing(sessionPromise);
-    
-    return () => {
-      handleEndMeetingClick();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setupAudioProcessing, customVocabulary, meetingAgenda]);
-  
-  if (error) {
-    return (
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-150px)] text-center">
-            <div className="bg-red-900/50 p-8 rounded-lg">
-                <h2 className="text-2xl font-bold text-red-300 mb-4">Connection Failed</h2>
-                <p className="text-red-200">{error}</p>
-            </div>
-        </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-110px)] gap-4">
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-2rem)] gap-4 p-4">
       <div className="flex-grow lg:w-2/3 flex flex-col bg-[#2d2d2d] rounded-lg shadow-lg p-4">
+        
+        {/* BOT REQUIREMENT NOTIFICATION */}
+        <div className="p-3 mb-4 bg-yellow-900/50 border border-yellow-700 rounded-lg text-yellow-200 text-sm">
+            <p><span className="font-bold">Developer Note:</span> Live transcription in Teams requires a server-side Bot to access meeting audio. This is a **simulated transcript feed** to demonstrate the UI.</p>
+        </div>
+
         <h2 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2">Live Meeting Transcript</h2>
         <TranscriptPanel transcript={transcript} />
         <div className="mt-auto pt-4 border-t border-gray-600">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2 text-green-400">
-              <MicrophoneIcon />
-              <span>{isConnecting ? 'Connecting...' : 'Live'}</span>
-            </div>
+          <div className="flex items-center justify-end">
             <button
               onClick={handleEndMeetingClick}
               className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
             >
               <EndCallIcon />
-              End Meeting
+              Simulate End Meeting
             </button>
           </div>
         </div>
@@ -167,7 +82,7 @@ const MeetingView: React.FC<MeetingViewProps> = ({ onEndMeeting, customVocabular
             chatMessages={chatMessages} 
             setChatMessages={setChatMessages} 
             transcript={transcript}
-            meetingAgenda={meetingAgenda}
+            meetingAgenda={settings.meetingAgenda}
         />
       </div>
     </div>

@@ -1,27 +1,29 @@
-
 import React, { useState, useEffect } from 'react';
-import type { TranscriptEntry } from '../types';
+import type { TranscriptEntry, AppSettings } from '../types';
 import { llmService } from '../services/llmService';
 import { DownloadIcon } from './Icons';
 
 interface ReportViewProps {
   transcript: TranscriptEntry[];
-  onReturnToLobby: () => void;
-  meetingAgenda: string;
+  settings: AppSettings;
 }
 
-const ReportView: React.FC<ReportViewProps> = ({ transcript, onReturnToLobby, meetingAgenda }) => {
+const ReportView: React.FC<ReportViewProps> = ({ transcript, settings }) => {
   const [rawSummary, setRawSummary] = useState('');
   const [formattedSummary, setFormattedSummary] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const generateReport = async () => {
-      if (transcript.length > 0) {
+      // Use a copy of the transcript from the simulation.
+      // In a real app, this would be fetched from a backend service.
+      const finalTranscript = transcript;
+
+      if (finalTranscript.length > 0) {
         setIsLoading(true);
         let result = '';
         try {
-            result = await llmService.generateSummary(transcript, meetingAgenda);
+            result = await llmService.generateSummary(finalTranscript, settings.meetingAgenda);
         } catch (error) {
             console.error("Error generating summary with LLM service:", error);
             result = `Failed to generate summary. Please check your LLM provider settings and console for details.`;
@@ -38,21 +40,21 @@ const ReportView: React.FC<ReportViewProps> = ({ transcript, onReturnToLobby, me
 
         setIsLoading(false);
       } else {
-        setRawSummary("No transcript was recorded to generate a summary.");
-        setFormattedSummary("<p>No transcript was recorded to generate a summary.</p>");
+        setRawSummary("No transcript was available to generate a summary. Start a meeting to generate a transcript.");
+        setFormattedSummary("<p>No transcript was available to generate a summary. Start a meeting to generate a transcript.</p>");
         setIsLoading(false);
       }
     };
     generateReport();
-  }, [transcript, meetingAgenda]);
+  }, [transcript, settings.meetingAgenda]);
 
   const handleDownload = () => {
     const fullTranscriptText = transcript
         .map(entry => `**${entry.speaker === 'user' ? 'Speaker' : 'AI Assistant'}:**\n${entry.text}`)
         .join('\n\n---\n\n');
     
-    const agendaSection = meetingAgenda.trim() 
-      ? `## Meeting Agenda / Criteria\n${meetingAgenda}\n\n---` 
+    const agendaSection = settings.meetingAgenda.trim() 
+      ? `## Meeting Agenda / Criteria\n${settings.meetingAgenda}\n\n---` 
       : '';
 
     const reportContent = `
@@ -84,7 +86,7 @@ ${fullTranscriptText}
   };
   
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto p-4 md:p-8">
         <div className="bg-[#2d2d2d] p-8 rounded-lg shadow-xl">
             <h2 className="text-3xl font-bold mb-4 text-center text-white">Meeting Report</h2>
             {isLoading ? (
@@ -97,10 +99,11 @@ ${fullTranscriptText}
             )}
             <div className="text-center mt-8 flex items-center justify-center gap-4">
             <button
-                onClick={onReturnToLobby}
-                className="bg-[#6264a7] hover:bg-[#53548b] text-white font-bold py-2 px-6 rounded-lg transition-colors duration-300"
+                className="bg-gray-700 text-gray-400 font-bold py-2 px-6 rounded-lg cursor-not-allowed"
+                disabled
+                title="In Teams, close this tab or start a new meeting."
             >
-                Back to Lobby
+                Lobby
             </button>
             <button
                 onClick={handleDownload}

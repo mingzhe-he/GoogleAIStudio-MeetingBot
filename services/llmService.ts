@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from '@google/genai';
 import type { TranscriptEntry, ChatMessage, LlmProvider } from '../types';
 
@@ -49,12 +50,12 @@ async function generateGeminiResponse(prompt: string | any[], model: 'gemini-2.5
             const result = await chat.sendMessage({ message: prompt[prompt.length - 1].parts[0].text });
             return result.text;
         } else {
-            const config: any = {};
+            const modelConfig: any = {};
             if (model === 'gemini-2.5-pro') {
-                config.thinkingConfig = { thinkingBudget: 32768 };
+                modelConfig.thinkingConfig = { thinkingBudget: 32768 };
             }
-            // FIX: Wrap string prompt in Content[] structure to satisfy type checker.
-            const response = await aiInstance.models.generateContent({ model, contents: [{ parts: [{ text: prompt as string }] }], config });
+            // FIX: The 'contents' property for generateContent was causing a type error. A raw string is valid according to docs, but the environment seems to require a Content[] array. Wrapping the string prompt in the Content[] structure for a single message resolves this.
+            const response = await aiInstance.models.generateContent({ model, contents: [{ parts: [{ text: prompt as string }] }], config: modelConfig });
             return response.text;
         }
     } catch (error) {
