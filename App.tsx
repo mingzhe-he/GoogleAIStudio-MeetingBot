@@ -1,9 +1,10 @@
 
 import React, { useState, useCallback } from 'react';
-import type { MeetingState, TranscriptEntry } from './types';
+import type { MeetingState, TranscriptEntry, LlmProvider } from './types';
 import Lobby from './components/Lobby';
 import MeetingView from './components/MeetingView';
 import ReportView from './components/ReportView';
+import { llmService } from './services/llmService';
 
 const App: React.FC = () => {
   const [meetingState, setMeetingState] = useState<MeetingState>('LOBBY');
@@ -11,9 +12,28 @@ const App: React.FC = () => {
   const [customVocabulary, setCustomVocabulary] = useState<string>('');
   const [meetingAgenda, setMeetingAgenda] = useState<string>('');
 
+  // LLM Provider State
+  const [llmProvider, setLlmProvider] = useState<LlmProvider>('gemini');
+  const [openAiKey, setOpenAiKey] = useState('');
+  const [anthropicKey, setAnthropicKey] = useState('');
+  const [localLlmEndpoint, setLocalLlmEndpoint] = useState('http://localhost:11434');
+  const [localLlmModel, setLocalLlmModel] = useState('');
+
+
   const handleJoinMeeting = useCallback(() => {
+    let apiKey: string | undefined;
+    if (llmProvider === 'gemini') apiKey = process.env.API_KEY;
+    if (llmProvider === 'openai') apiKey = openAiKey;
+    if (llmProvider === 'anthropic') apiKey = anthropicKey;
+
+    llmService.setConfig({
+      provider: llmProvider,
+      apiKey: apiKey,
+      baseUrl: llmProvider === 'local' ? localLlmEndpoint : undefined,
+      model: llmProvider === 'local' ? localLlmModel : undefined,
+    });
     setMeetingState('IN_MEETING');
-  }, []);
+  }, [llmProvider, openAiKey, anthropicKey, localLlmEndpoint, localLlmModel]);
 
   const handleEndMeeting = useCallback((transcript: TranscriptEntry[]) => {
     setFinalTranscript(transcript);
@@ -41,6 +61,16 @@ const App: React.FC = () => {
                   setCustomVocabulary={setCustomVocabulary}
                   meetingAgenda={meetingAgenda}
                   setMeetingAgenda={setMeetingAgenda}
+                  llmProvider={llmProvider}
+                  setLlmProvider={setLlmProvider}
+                  openAiKey={openAiKey}
+                  setOpenAiKey={setOpenAiKey}
+                  anthropicKey={anthropicKey}
+                  setAnthropicKey={setAnthropicKey}
+                  localLlmEndpoint={localLlmEndpoint}
+                  setLocalLlmEndpoint={setLocalLlmEndpoint}
+                  localLlmModel={localLlmModel}
+                  setLocalLlmModel={setLocalLlmModel}
                 />;
     }
   };

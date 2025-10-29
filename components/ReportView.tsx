@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import type { TranscriptEntry } from '../types';
-import { geminiService } from '../services/geminiService';
+import { llmService } from '../services/llmService';
 import { DownloadIcon } from './Icons';
 
 interface ReportViewProps {
@@ -19,7 +19,13 @@ const ReportView: React.FC<ReportViewProps> = ({ transcript, onReturnToLobby, me
     const generateReport = async () => {
       if (transcript.length > 0) {
         setIsLoading(true);
-        const result = await geminiService.generateSummary(transcript, meetingAgenda);
+        let result = '';
+        try {
+            result = await llmService.generateSummary(transcript, meetingAgenda);
+        } catch (error) {
+            console.error("Error generating summary with LLM service:", error);
+            result = `Failed to generate summary. Please check your LLM provider settings and console for details.`;
+        }
         setRawSummary(result);
         
         const formatted = result

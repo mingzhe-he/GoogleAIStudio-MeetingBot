@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatMessage, TranscriptEntry } from '../types';
-import { geminiService } from '../services/geminiService';
+import { llmService } from '../services/llmService';
 import { ChatIcon, SendIcon, BrainIcon } from './Icons';
 
 interface ChatPanelProps {
@@ -36,11 +36,17 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ chatMessages, setChatMessages, tr
     setIsThinking(true);
     
     let responseText = '';
-    if (useDeepAnalysis) {
-        responseText = await geminiService.generateDeepAnalysis(transcript, userInput, meetingAgenda);
-    } else {
-        responseText = await geminiService.generateStandardAnalysis(transcript, chatMessages, userInput, meetingAgenda);
+    try {
+        if (useDeepAnalysis) {
+            responseText = await llmService.generateDeepAnalysis(transcript, userInput, meetingAgenda);
+        } else {
+            responseText = await llmService.generateStandardAnalysis(transcript, chatMessages, userInput, meetingAgenda);
+        }
+    } catch (error) {
+        console.error("Error calling LLM service:", error);
+        responseText = `An error occurred. Please check your LLM provider settings and console for details.`;
     }
+
 
     const newAiMessage: ChatMessage = {
       id: Date.now() + 1,
