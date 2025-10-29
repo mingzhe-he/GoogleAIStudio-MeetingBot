@@ -1,0 +1,7 @@
+{
+  "name": "Teams AI Meeting Assistant",
+  "description": "An AI assistant that joins your meetings to provide real-time transcription, content analysis, and post-meeting summaries, leveraging the power of Gemini.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
